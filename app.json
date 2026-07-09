@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "backyard-birds-app",
-    "slug": "backyard-birds-app",
+    "name": "Bird Habit",
+    "slug": "bird-habit",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "backyardbirdsapp",
+    "scheme": "birdhabit",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"

@@ -8,7 +8,8 @@ export default function WelcomeScreen() {
 
   return (
     <ScreenStub
-      title="Backyard Birds"
+      title="Bird Habit"
+      subtitle="Feed the habit."
       description="Log the birds you see, keep your own species and location lists, and export to eBird whenever you want. Everything stays on this device.">
       <PrimaryButton label="Get Started" onPress={() => router.push('/onboarding/species')} />
     </ScreenStub>

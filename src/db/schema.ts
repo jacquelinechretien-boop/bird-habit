@@ -1,4 +1,4 @@
-export const DB_NAME = 'backyard-birds.db';
+export const DB_NAME = 'bird-habit.db';
 
 /**
  * Bump this and add a branch in migrateDbIfNeeded (src/db/migrations.ts) whenever
