@@ -2,7 +2,7 @@ import { Redirect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
-import { ThemedView } from '@/components/themed-view';
+import { LoadingScreen } from '@/components/loading-screen';
 import type { Row } from '@/db';
 
 type LandingState = { onboardingComplete: boolean; defaultScreen: string };
@@ -21,7 +21,7 @@ export default function Index() {
   }, [db]);
 
   if (landing === null) {
-    return <ThemedView style={{ flex: 1 }} />;
+    return <LoadingScreen />;
   }
 
   if (!landing.onboardingComplete) {
