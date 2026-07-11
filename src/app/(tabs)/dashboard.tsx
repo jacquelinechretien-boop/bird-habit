@@ -26,7 +26,7 @@ import {
   topSpecies,
   weekIndex,
 } from '@/lib/dashboard-stats';
-import { buildAxisTicks, buildSpeciesTimelines, GANTT_RANGE_DAYS, type GanttRange } from '@/lib/gantt-data';
+import { buildAxisTicks, buildSpeciesTimelines, getRangeSince, type GanttRange } from '@/lib/gantt-data';
 import { buildLocationBreakdown } from '@/lib/species-detail-stats';
 import { buildSpeciesYearBars } from '@/lib/species-year-bars';
 
@@ -47,7 +47,9 @@ const RANGE_LABEL: Record<GanttRange, string> = {
   year: 'last year',
 };
 
-const GANTT_LOOKBACK_DAYS = 365;
+// Slightly over a year, so a leap-year "last year" range (which can span 366
+// days) never gets clipped by this broader fetch window.
+const GANTT_LOOKBACK_DAYS = 366;
 
 export default function DashboardScreen() {
   const db = useSQLiteContext();
@@ -83,10 +85,10 @@ export default function DashboardScreen() {
 
   const now = useMemo(() => new Date(), []);
 
-  const ganttTotalDays = GANTT_RANGE_DAYS[ganttRange];
-  const ganttSince = useMemo(
-    () => new Date(now.getTime() - ganttTotalDays * 24 * 60 * 60 * 1000),
-    [now, ganttTotalDays]
+  const ganttSince = useMemo(() => getRangeSince(ganttRange, now), [ganttRange, now]);
+  const ganttTotalDays = useMemo(
+    () => Math.round((now.getTime() - ganttSince.getTime()) / (24 * 60 * 60 * 1000)),
+    [now, ganttSince]
   );
   // Location/time-of-day both read from ganttObservations (a 365-day fetch) rather
   // than the calendar-year-bounded `observations`, so a "last year" selection isn't
@@ -113,9 +115,9 @@ export default function DashboardScreen() {
   );
   const timeOfDayBreakdown = useMemo(() => {
     const breakdown = buildTimeOfDayBreakdown(rangeObservations);
-    // buildTimeOfDayBreakdown always returns all 3 buckets (even at 0) since it's
+    // buildTimeOfDayBreakdown always returns all 4 buckets (even at 0) since it's
     // a fixed set, not a group-by - but an all-zero result should read as "no
-    // data" rather than three empty bars.
+    // data" rather than four empty bars.
     if (breakdown.every((entry) => entry.count === 0)) return [];
     return breakdown.map((entry) => ({ id: entry.timeOfDay, label: entry.label, count: entry.count }));
   }, [rangeObservations]);
@@ -149,10 +151,12 @@ export default function DashboardScreen() {
       });
     }
 
+    // observations only goes back to Jan 1 of this year (see the fetch above),
+    // so this is a this-year stat, not all-time - the title says so to match.
     const hour = mostActiveHour(observations);
     if (hour !== null) {
       candidates.push({
-        title: 'Most active hour',
+        title: 'Most active hour (this year)',
         description: `You log the most sightings around ${formatHour(hour)}.`,
       });
     }

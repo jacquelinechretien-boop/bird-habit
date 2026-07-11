@@ -3,20 +3,34 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { ChipRow, type ChipOption } from '@/components/chip-row';
 import { MonthlyTrendChart } from '@/components/monthly-trend-chart';
 import { PercentBarList } from '@/components/percent-bar-list';
 import { ScreenStub } from '@/components/screen-stub';
+import { SexDotChart } from '@/components/sex-dot-chart';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { getSpeciesByCode, listObservationsForSpeciesCode } from '@/db';
 import type { ObservationRecord, SpeciesSummary } from '@/db';
-import { buildLocationBreakdown, buildSexBreakdown } from '@/lib/species-detail-stats';
+import { buildAxisTicks, getRangeSince, type GanttRange } from '@/lib/gantt-data';
+import { buildLocationBreakdown, buildSexTimelines } from '@/lib/species-detail-stats';
 import { buildSpeciesYearBars } from '@/lib/species-year-bars';
 import { getTaxonomyEntry } from '@/lib/taxonomy';
 
 const LOCATION_BAR_COLOR = '#3c87f7';
-const SEX_BAR_COLOR = '#8e5fc9';
+
+const SEX_RANGE_OPTIONS: ChipOption<GanttRange>[] = [
+  { value: 'week', label: 'Last week' },
+  { value: 'month', label: 'Last month' },
+  { value: 'year', label: 'Last year' },
+];
+
+const RANGE_LABEL: Record<GanttRange, string> = {
+  week: 'last week',
+  month: 'last month',
+  year: 'last year',
+};
 
 export default function SpeciesDetailScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -24,6 +38,7 @@ export default function SpeciesDetailScreen() {
   const [species, setSpecies] = useState<SpeciesSummary | null>(null);
   const [observations, setObservations] = useState<ObservationRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [sexRange, setSexRange] = useState<GanttRange>('week');
 
   useFocusEffect(
     useCallback(() => {
@@ -56,9 +71,24 @@ export default function SpeciesDetailScreen() {
     [observations]
   );
 
-  const sexBreakdown = useMemo(
-    () => buildSexBreakdown(observations).map((entry) => ({ id: entry.sex, label: entry.label, count: entry.count })),
-    [observations]
+  // Whether to show the section at all is based on this species' full history -
+  // otherwise picking a range with no sex data would hide the toggle entirely
+  // instead of just showing an empty state for that window.
+  const hasSexDataEver = useMemo(() => observations.some((obs) => obs.sex), [observations]);
+
+  const now = useMemo(() => new Date(), []);
+  const sexRangeSince = useMemo(() => getRangeSince(sexRange, now), [sexRange, now]);
+  const sexTotalDays = useMemo(
+    () => Math.round((now.getTime() - sexRangeSince.getTime()) / (24 * 60 * 60 * 1000)),
+    [now, sexRangeSince]
+  );
+  const sexTimelines = useMemo(
+    () => buildSexTimelines(observations, sexRangeSince, sexTotalDays),
+    [observations, sexRangeSince, sexTotalDays]
+  );
+  const sexAxisTicks = useMemo(
+    () => buildAxisTicks(sexRange, sexRangeSince, sexTotalDays),
+    [sexRange, sexRangeSince, sexTotalDays]
   );
 
   const notes = useMemo(
@@ -82,13 +112,14 @@ export default function SpeciesDetailScreen() {
         <MonthlyTrendChart monthDays={monthDays} />
       </Section>
 
-      {sexBreakdown.length > 0 && (
-        <Section title="By sex">
-          <PercentBarList items={sexBreakdown} emptyLabel="No sex data yet." color={SEX_BAR_COLOR} />
+      {hasSexDataEver && (
+        <Section title={`By sex (${RANGE_LABEL[sexRange]})`}>
+          <ChipRow options={SEX_RANGE_OPTIONS} value={sexRange} onChange={(value) => value && setSexRange(value)} />
+          <SexDotChart timelines={sexTimelines} totalDays={sexTotalDays} axisTicks={sexAxisTicks} />
         </Section>
       )}
 
-      <Section title="By location">
+      <Section title="By location (all time)">
         <PercentBarList items={locationBreakdown} emptyLabel="No sightings yet." color={LOCATION_BAR_COLOR} />
       </Section>
 

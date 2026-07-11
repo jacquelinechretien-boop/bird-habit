@@ -52,7 +52,7 @@ export default function SpeciesOnboardingScreen() {
   return (
     <ScreenStub
       title="Pick your species"
-      description="Search for the birds you want to track. You can add more anytime from Settings.">
+      description="Search for the birds you want to track. You can add more any time from the Log page.">
       <SearchSelect
         query={query}
         onQueryChange={setQuery}

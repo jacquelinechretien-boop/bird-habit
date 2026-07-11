@@ -32,6 +32,8 @@
   "devDependencies": {
     "@types/react": "~19.2.2",
     "dotenv": "^17.4.2",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~57.0.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -41,7 +43,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "fetch:taxonomy": "node ./scripts/fetch-ebird-taxonomy.js"
+    "fetch:taxonomy": "node ./scripts/fetch-ebird-taxonomy.js",
+    "fetch:zip-centroids": "node ./scripts/fetch-zip-centroids.js"
   },
   "private": true
 }

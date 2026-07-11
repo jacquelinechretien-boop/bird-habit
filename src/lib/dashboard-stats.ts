@@ -1,6 +1,6 @@
 import type { ObservationRecord, SpeciesLastSeen, TimeOfDay } from '@/db';
 
-const TIME_OF_DAY_ORDER: TimeOfDay[] = ['morning', 'afternoon', 'evening'];
+const TIME_OF_DAY_ORDER: TimeOfDay[] = ['morning', 'afternoon', 'evening', 'night'];
 
 export type SpeciesTally = { speciesCode: string; label: string; total: number };
 
@@ -64,10 +64,12 @@ export function percentDaysLoggedThisMonth(observations: ObservationRecord[], no
   return daysElapsed === 0 ? 0 : Math.round((days.size / daysElapsed) * 100);
 }
 
+/** Ignores observations logged without an exact time - their timestamp is just a midnight placeholder, not a real hour. */
 export function mostActiveHour(observations: ObservationRecord[]): number | null {
-  if (observations.length === 0) return null;
+  const timed = observations.filter((obs) => obs.has_exact_time);
+  if (timed.length === 0) return null;
   const counts = new Array(24).fill(0);
-  for (const obs of observations) {
+  for (const obs of timed) {
     counts[new Date(obs.timestamp).getHours()] += 1;
   }
   let best = 0;
@@ -112,7 +114,7 @@ export type TimeOfDayTally = { timeOfDay: TimeOfDay; label: string; count: numbe
 
 /** Sightings grouped by morning/afternoon/evening - excludes observations logged without a time of day. */
 export function buildTimeOfDayBreakdown(observations: ObservationRecord[]): TimeOfDayTally[] {
-  const counts: Record<TimeOfDay, number> = { morning: 0, afternoon: 0, evening: 0 };
+  const counts: Record<TimeOfDay, number> = { morning: 0, afternoon: 0, evening: 0, night: 0 };
   for (const obs of observations) {
     if (obs.time_of_day) counts[obs.time_of_day] += 1;
   }

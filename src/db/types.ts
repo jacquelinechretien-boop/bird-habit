@@ -1,4 +1,4 @@
-export type TimeOfDay = 'morning' | 'afternoon' | 'evening';
+export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night';
 export type SpeciesSex = 'male' | 'female' | 'unknown';
 export type DefaultScreen = 'log' | 'dashboard';
 
@@ -24,6 +24,8 @@ export interface Observation {
   time_of_day: TimeOfDay | null;
   count: number;
   notes: string | null;
+  /** False when the exact clock time was left blank at log time - the timestamp then just holds a midnight placeholder, so hour-of-day analysis should skip it. */
+  has_exact_time: boolean;
 }
 
 export interface AppSettings {
@@ -31,6 +33,8 @@ export interface AppSettings {
   onboarding_complete: boolean;
   default_screen: DefaultScreen;
   count_tracking: boolean;
+  /** Home zip code, used to look up a lat/lon for solar-based (sunrise/sunset) time-of-day categorization. */
+  home_zip: string | null;
 }
 
 /** An observation joined with the species/location fields dashboard stats need to label it. */
@@ -77,6 +81,7 @@ export namespace Row {
     time_of_day: TimeOfDay | null;
     count: number;
     notes: string | null;
+    has_exact_time: number;
   }
 
   export interface Settings {
@@ -85,5 +90,6 @@ export namespace Row {
     onboarding_complete: number;
     default_screen: DefaultScreen;
     count_tracking: number;
+    home_zip: string | null;
   }
 }

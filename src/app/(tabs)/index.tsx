@@ -1,9 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
+import birdIcon from '@/assets/images/bird-habit-icon.png';
 import { ChipRow, type ChipOption } from '@/components/chip-row';
 import { CountStepper } from '@/components/count-stepper';
+import { InfoTooltip } from '@/components/info-tooltip';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenStub } from '@/components/screen-stub';
 import { SearchResultRow, SearchSelect, type SearchSelectItem } from '@/components/search-select';
@@ -25,18 +27,19 @@ import type { AppSettings, Location, Species, SpeciesSex, TimeOfDay } from '@/db
 import { formatDateInput, formatTimeInput, parseDateTimeInputs } from '@/lib/format-timestamp';
 import { formatSpeciesLabel } from '@/lib/species-label';
 import { searchTaxonomy } from '@/lib/taxonomy';
-import { deriveTimeOfDay } from '@/lib/time-of-day';
+import { deriveTimeOfDay, TIME_OF_DAY_EXPLANATION } from '@/lib/time-of-day';
+import { getLocationForZip, type LatLon } from '@/lib/zip-location';
 
 const TIME_OF_DAY_OPTIONS: ChipOption<TimeOfDay>[] = [
   { value: 'morning', label: 'Morning' },
   { value: 'afternoon', label: 'Afternoon' },
   { value: 'evening', label: 'Evening' },
+  { value: 'night', label: 'Night' },
 ];
 
 const SEX_OPTIONS: ChipOption<SpeciesSex>[] = [
   { value: 'male', label: 'Male' },
   { value: 'female', label: 'Female' },
-  { value: 'unknown', label: 'Unknown' },
 ];
 
 type BaseSpecies = { code: string; commonName: string };
@@ -47,6 +50,7 @@ export default function QuickLogScreen() {
   const [allSpecies, setAllSpecies] = useState<Species[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [homeLocation, setHomeLocation] = useState<LatLon | null>(null);
   const [lastSeenByCode, setLastSeenByCode] = useState<Map<string, number>>(new Map());
 
   const [selectedBaseSpecies, setSelectedBaseSpecies] = useState<BaseSpecies | null>(null);
@@ -74,6 +78,16 @@ export default function QuickLogScreen() {
         setAllSpecies(species);
         setAllLocations(locations);
         setSettings(appSettings);
+
+        const location = appSettings.home_zip ? getLocationForZip(appSettings.home_zip) : null;
+        setHomeLocation(location);
+        // The initial timeOfDay default was computed before we knew the home
+        // location (and so used the fixed-cutoff fallback) - refine it now
+        // that solar times are available, as long as the user hasn't already
+        // picked something themselves.
+        if (!timeOfDayTouched) {
+          setTimeOfDay(deriveTimeOfDay(now(), location));
+        }
 
         const codeMap = new Map<string, number>();
         for (const entry of lastSeen) {
@@ -163,8 +177,14 @@ export default function QuickLogScreen() {
   const handleTimeInputChange = (text: string) => {
     setTimeInput(text);
     if (!timeOfDayTouched) {
+      // A blank time isn't "midnight" for this purpose - it means no time was
+      // given at all, so there's nothing to derive a category from.
+      if (text.trim() === '') {
+        setTimeOfDay(null);
+        return;
+      }
       const parsed = parseDateTimeInputs(dateInput, text);
-      if (parsed) setTimeOfDay(deriveTimeOfDay(parsed));
+      if (parsed) setTimeOfDay(deriveTimeOfDay(parsed, homeLocation));
     }
   };
 
@@ -173,7 +193,7 @@ export default function QuickLogScreen() {
     // entered - or clearing the category outright - the exact time can no longer
     // be trusted to match, so blank it rather than leave a stale/misleading value.
     const parsed = parseDateTimeInputs(dateInput, timeInput);
-    const derivedCategory = parsed ? deriveTimeOfDay(parsed) : null;
+    const derivedCategory = parsed ? deriveTimeOfDay(parsed, homeLocation) : null;
     const conflicting = value !== null && derivedCategory !== null && value !== derivedCategory;
     if (conflicting || value === null) {
       setTimeInput('');
@@ -187,7 +207,7 @@ export default function QuickLogScreen() {
     setDateInput(formatDateInput(current));
     setTimeInput(formatTimeInput(current));
     setTimeOfDayTouched(false);
-    setTimeOfDay(deriveTimeOfDay(current));
+    setTimeOfDay(deriveTimeOfDay(current, homeLocation));
     setDateTimeError(null);
   };
 
@@ -211,6 +231,7 @@ export default function QuickLogScreen() {
       timeOfDay: settings?.time_of_day_tracking ? timeOfDay : null,
       count: settings?.count_tracking ? count : 1,
       notes: notes.trim() || null,
+      hasExactTime: timeInput.trim() !== '',
     });
     setSaving(false);
     setLastSeenByCode((current) => {
@@ -232,7 +253,10 @@ export default function QuickLogScreen() {
   };
 
   return (
-    <ScreenStub title="Quick Log" description="Log a sighting in a few taps.">
+    <ScreenStub
+      title="Quick Log"
+      description="Log a sighting in a few taps."
+      headerAccessory={<Image source={birdIcon} style={styles.headerBird} resizeMode="contain" />}>
       <View style={styles.field}>
         <ThemedText type="smallBold">Species</ThemedText>
         {selectedBaseSpecies ? (
@@ -304,7 +328,10 @@ export default function QuickLogScreen() {
 
       {settings?.time_of_day_tracking && (
         <View style={styles.field}>
-          <ThemedText type="smallBold">Time of day</ThemedText>
+          <View style={styles.labelRow}>
+            <ThemedText type="smallBold">Time of day</ThemedText>
+            <InfoTooltip text={TIME_OF_DAY_EXPLANATION} accessibilityLabel="How time of day is calculated" />
+          </View>
           <ChipRow options={TIME_OF_DAY_OPTIONS} value={timeOfDay} onChange={handleTimeOfDayChange} nullable />
         </View>
       )}
@@ -376,6 +403,16 @@ function SelectedRow({ label, onChange }: { label: string; onChange: () => void 
 
 const styles = StyleSheet.create({
   field: {
+    gap: Spacing.two,
+  },
+  // Capped to the height of the title+description block next to it, per design.
+  headerBird: {
+    width: 64,
+    height: 60,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
   },
   selectedRow: {

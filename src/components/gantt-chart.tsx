@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -17,6 +18,8 @@ const CONFIRMED_COLOR = '#3c87f7';
 const AUDIO_ONLY_COLOR = '#e0b400';
 
 export function GanttChart({ timelines, totalDays, axisTicks }: GanttChartProps) {
+  const router = useRouter();
+
   if (timelines.length === 0) {
     return (
       <ThemedText themeColor="textSecondary">No sightings in this range.</ThemedText>
@@ -53,9 +56,9 @@ export function GanttChart({ timelines, totalDays, axisTicks }: GanttChartProps)
 
       {timelines.map((timeline) => (
         <View key={timeline.speciesCode} style={styles.row}>
-          <ThemedText numberOfLines={1} style={{ width: LABEL_WIDTH }}>
-            {timeline.label}
-          </ThemedText>
+          <Pressable onPress={() => router.push(`/species/${timeline.speciesCode}`)} style={{ width: LABEL_WIDTH }}>
+            <ThemedText numberOfLines={1}>{timeline.label}</ThemedText>
+          </Pressable>
           <ThemedView type="backgroundElement" style={styles.track}>
             {timeline.days.map((day) => (
               <View

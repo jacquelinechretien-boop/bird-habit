@@ -15,29 +15,37 @@ export function buildLocationBreakdown(observations: ObservationRecord[]): Locat
   return Array.from(totals.values()).sort((a, b) => b.count - a.count);
 }
 
-export type SexTally = { sex: 'male' | 'female' | 'unknown'; label: string; count: number };
+export type SexTimeline = { sex: 'male' | 'female'; label: string; total: number; dayIndexes: number[] };
 
 /**
- * Male/female/unknown sighting counts for a species. Returns [] if this
- * species has never had sex recorded on any sighting, so the widget can hide
- * entirely rather than show empty bars for species that don't track it. The
- * "Unknown" bucket only appears when it's actually been used - most species
- * will never have one, so an always-zero bar would just be noise.
+ * Male and female sighting days for a species within [since, since+totalDays),
+ * for a dot-per-day timeline (one dot per day with >=1 sighting, like the
+ * dashboard's species gantt) - lets stretches of mostly-male or mostly-female
+ * activity read visually rather than as a single aggregate split. `total`
+ * counts raw sightings (not distinct days), to match the count shown
+ * elsewhere on the species page.
  */
-export function buildSexBreakdown(observations: ObservationRecord[]): SexTally[] {
-  const hasSexData = observations.some((obs) => obs.sex);
-  if (!hasSexData) return [];
+export function buildSexTimelines(observations: ObservationRecord[], since: Date, totalDays: number): SexTimeline[] {
+  const sinceTime = since.getTime();
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const dayIndexesBySex = { male: new Set<number>(), female: new Set<number>() };
+  const totals = { male: 0, female: 0 };
 
-  const counts = { male: 0, female: 0, unknown: 0 };
   for (const obs of observations) {
-    if (obs.sex) counts[obs.sex] += 1;
+    if (obs.sex !== 'male' && obs.sex !== 'female') continue;
+    const dayIndex = Math.floor((new Date(obs.timestamp).getTime() - sinceTime) / msPerDay);
+    if (dayIndex < 0 || dayIndex >= totalDays) continue;
+    totals[obs.sex] += 1;
+    dayIndexesBySex[obs.sex].add(dayIndex);
   }
-  const tallies: SexTally[] = [
-    { sex: 'male', label: 'Male', count: counts.male },
-    { sex: 'female', label: 'Female', count: counts.female },
+
+  return [
+    { sex: 'male', label: 'Male', total: totals.male, dayIndexes: Array.from(dayIndexesBySex.male).sort((a, b) => a - b) },
+    {
+      sex: 'female',
+      label: 'Female',
+      total: totals.female,
+      dayIndexes: Array.from(dayIndexesBySex.female).sort((a, b) => a - b),
+    },
   ];
-  if (counts.unknown > 0) {
-    tallies.push({ sex: 'unknown', label: 'Unknown', count: counts.unknown });
-  }
-  return tallies;
 }

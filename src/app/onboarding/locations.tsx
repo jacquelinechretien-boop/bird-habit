@@ -7,7 +7,7 @@ import { PickedItemsList } from '@/components/picked-items-list';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenStub } from '@/components/screen-stub';
 import { TextField } from '@/components/text-field';
-import { addLocation, completeOnboarding, deleteLocation, getSettings, listLocations } from '@/db';
+import { addLocation, deleteLocation, listLocations } from '@/db';
 import type { Location } from '@/db';
 import { Spacing } from '@/constants/theme';
 
@@ -34,10 +34,8 @@ export default function LocationsOnboardingScreen() {
     setLocations((current) => current.filter((location) => location.id !== id));
   };
 
-  const handleFinish = async () => {
-    await completeOnboarding(db);
-    const settings = await getSettings(db);
-    router.replace(settings.default_screen === 'dashboard' ? '/dashboard' : '/(tabs)');
+  const handleFinish = () => {
+    router.push('/onboarding/home');
   };
 
   return (
@@ -64,7 +62,7 @@ export default function LocationsOnboardingScreen() {
 
       <View style={styles.finishRow}>
         <PrimaryButton
-          label={locations.length === 0 ? 'Skip for now' : 'Finish'}
+          label={locations.length === 0 ? 'Skip for now' : 'Next'}
           onPress={handleFinish}
         />
       </View>

@@ -13,30 +13,44 @@ type ScreenStubProps = {
   /** Optional inline action rendered next to the subtitle, e.g. a "View on eBird" link. */
   subtitleAction?: ReactNode;
   description: string;
+  /** Optional decoration rendered to the right of the title/description block, e.g. a small icon. */
+  headerAccessory?: ReactNode;
   children?: ReactNode;
 };
 
 /** Shared layout for onboarding/tab screens: fixed header, scrollable body (content can outgrow one page). */
-export function ScreenStub({ title, subtitle, subtitleAction, description, children }: ScreenStubProps) {
+export function ScreenStub({
+  title,
+  subtitle,
+  subtitleAction,
+  description,
+  headerAccessory,
+  children,
+}: ScreenStubProps) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="title" style={styles.title}>
-          {title}
-        </ThemedText>
-        {(subtitle || subtitleAction) && (
-          <View style={styles.subtitleRow}>
-            {subtitle && (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
-                {subtitle}
-              </ThemedText>
+        <View style={styles.headerRow}>
+          <View style={styles.headerText}>
+            <ThemedText type="title" style={styles.title}>
+              {title}
+            </ThemedText>
+            {(subtitle || subtitleAction) && (
+              <View style={styles.subtitleRow}>
+                {subtitle && (
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
+                    {subtitle}
+                  </ThemedText>
+                )}
+                {subtitleAction}
+              </View>
             )}
-            {subtitleAction}
+            <ThemedText type="default" themeColor="textSecondary" style={styles.description}>
+              {description}
+            </ThemedText>
           </View>
-        )}
-        <ThemedText type="default" themeColor="textSecondary" style={styles.description}>
-          {description}
-        </ThemedText>
+          {headerAccessory}
+        </View>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
@@ -53,6 +67,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.five,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
+  },
+  headerText: {
+    flex: 1,
   },
   title: {
     fontSize: 28,

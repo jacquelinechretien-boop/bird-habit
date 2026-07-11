@@ -79,5 +79,24 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     currentVersion = 4;
   }
 
+  if (currentVersion === 4) {
+    // Distinguishes "no exact time was given" (defaults to a midnight
+    // placeholder timestamp) from a genuine midnight sighting - existing rows
+    // all had a real time entered, so they default to true.
+    const observationColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(observations)');
+    if (!observationColumns.some((column) => column.name === 'has_exact_time')) {
+      await db.execAsync('ALTER TABLE observations ADD COLUMN has_exact_time INTEGER NOT NULL DEFAULT 1');
+    }
+    currentVersion = 5;
+  }
+
+  if (currentVersion === 5) {
+    const settingsColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(settings)');
+    if (!settingsColumns.some((column) => column.name === 'home_zip')) {
+      await db.execAsync('ALTER TABLE settings ADD COLUMN home_zip TEXT');
+    }
+    currentVersion = 6;
+  }
+
   await db.execAsync(`PRAGMA user_version = ${currentVersion}`);
 }

@@ -27,6 +27,7 @@ export async function getSettings(db: SQLiteDatabase): Promise<AppSettings> {
     onboarding_complete: row?.onboarding_complete === 1,
     default_screen: row?.default_screen ?? 'log',
     count_tracking: row?.count_tracking === 1,
+    home_zip: row?.home_zip ?? null,
   };
 }
 
@@ -40,6 +41,10 @@ export async function setDefaultScreen(db: SQLiteDatabase, value: DefaultScreen)
 
 export async function setCountTracking(db: SQLiteDatabase, enabled: boolean) {
   await db.runAsync('UPDATE settings SET count_tracking = ? WHERE id = 1', enabled ? 1 : 0);
+}
+
+export async function setHomeZip(db: SQLiteDatabase, zip: string | null) {
+  await db.runAsync('UPDATE settings SET home_zip = ? WHERE id = 1', zip);
 }
 
 function rowToLocation(row: Row.Location): Location {
@@ -144,6 +149,7 @@ export type NewObservation = {
   timeOfDay: TimeOfDay | null;
   count: number;
   notes: string | null;
+  hasExactTime: boolean;
 };
 
 export async function addObservation(
@@ -152,14 +158,15 @@ export async function addObservation(
 ): Promise<Observation> {
   const id = generateId();
   await db.runAsync(
-    'INSERT INTO observations (id, species_id, location_id, timestamp, time_of_day, count, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO observations (id, species_id, location_id, timestamp, time_of_day, count, notes, has_exact_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     id,
     observation.speciesId,
     observation.locationId,
     observation.timestamp,
     observation.timeOfDay,
     observation.count,
-    observation.notes
+    observation.notes,
+    observation.hasExactTime ? 1 : 0
   );
   return {
     id,
@@ -169,6 +176,7 @@ export async function addObservation(
     time_of_day: observation.timeOfDay,
     count: observation.count,
     notes: observation.notes,
+    has_exact_time: observation.hasExactTime,
   };
 }
 
@@ -188,6 +196,7 @@ function rowToObservationRecord(row: ObservationJoinRow): ObservationRecord {
     time_of_day: row.time_of_day,
     count: row.count,
     notes: row.notes,
+    has_exact_time: row.has_exact_time === 1,
     ebird_species_code: row.ebird_species_code,
     common_name: row.common_name,
     sex: row.sex,

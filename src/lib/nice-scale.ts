@@ -17,9 +17,14 @@ export function computeNiceScale(maxValue: number, targetTicks = 5): NiceScale {
   const step = niceMultiplier * magnitude;
   const max = Math.ceil(maxValue / step) * step;
 
-  const ticks: number[] = [];
+  const rawTicks: number[] = [];
   for (let value = 0; value <= max + step / 2; value += step) {
-    ticks.push(Math.round(value));
+    rawTicks.push(Math.round(value));
   }
+  // Rounding each tick to a whole number can collapse distinct steps onto the
+  // same integer when the step itself is under 1 (e.g. a maxValue of 1 with 5
+  // target ticks gives a step of 0.2, and several of those round to the same
+  // tick) - dedupe so callers never get repeated keys for gridlines/labels.
+  const ticks = Array.from(new Set(rawTicks));
   return { max, ticks };
 }

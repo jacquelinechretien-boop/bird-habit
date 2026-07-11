@@ -2,11 +2,29 @@ import type { ObservationRecord } from '@/db';
 
 export type GanttRange = 'week' | 'month' | 'year';
 
-export const GANTT_RANGE_DAYS: Record<GanttRange, number> = {
-  week: 7,
-  month: 30,
-  year: 365,
-};
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Adds `deltaMonths` calendar months to `date`, clamping the day-of-month if the target month is shorter (e.g. Mar 31 minus 1 month -> Feb 28, not rolling into March). */
+function addMonths(date: Date, deltaMonths: number): Date {
+  const totalMonths = date.getFullYear() * 12 + date.getMonth() + deltaMonths;
+  const year = Math.floor(totalMonths / 12);
+  const month = ((totalMonths % 12) + 12) % 12;
+  const daysInTargetMonth = new Date(year, month + 1, 0).getDate();
+  const day = Math.min(date.getDate(), daysInTargetMonth);
+  return new Date(year, month, day, date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+}
+
+/**
+ * Start of a "last week/month/year" window ending at `now`. Month and year
+ * are calendar-accurate (e.g. "last month" from Jul 10 is Jun 10, not a flat
+ * 30 days back, which would drift for any month that isn't exactly 30 days)
+ * rather than a fixed day count.
+ */
+export function getRangeSince(range: GanttRange, now: Date): Date {
+  if (range === 'week') return new Date(now.getTime() - 7 * MS_PER_DAY);
+  if (range === 'month') return addMonths(now, -1);
+  return addMonths(now, -12);
+}
 
 export type TimelineDay = { dayIndex: number; audioOnly: boolean };
 export type SpeciesTimeline = { speciesCode: string; label: string; days: TimelineDay[] };

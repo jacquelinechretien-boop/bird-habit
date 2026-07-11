@@ -4,7 +4,7 @@ export const DB_NAME = 'bird-habit.db';
  * Bump this and add a branch in migrateDbIfNeeded (src/db/migrations.ts) whenever
  * the schema changes — mirrors the PRAGMA user_version pattern from the expo-sqlite docs.
  */
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 export const CREATE_SPECIES_TABLE = `
 CREATE TABLE IF NOT EXISTS species (
@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS observations (
   timestamp TEXT NOT NULL,
   time_of_day TEXT,
   count INTEGER NOT NULL DEFAULT 1,
-  notes TEXT
+  notes TEXT,
+  has_exact_time INTEGER NOT NULL DEFAULT 1
 );
 `;
 
@@ -55,7 +56,8 @@ CREATE TABLE IF NOT EXISTS settings (
   time_of_day_tracking INTEGER NOT NULL DEFAULT 1,
   onboarding_complete INTEGER NOT NULL DEFAULT 0,
   default_screen TEXT NOT NULL DEFAULT 'log',
-  count_tracking INTEGER NOT NULL DEFAULT 0
+  count_tracking INTEGER NOT NULL DEFAULT 0,
+  home_zip TEXT
 );
 `;
 
