@@ -2,9 +2,9 @@ import type { TimeOfDay } from '@/db';
 import { computeSolarTimes } from '@/lib/solar';
 import type { LatLon } from '@/lib/zip-location';
 
-/** Shared copy explaining the time-of-day cutoffs - shown from Quick Log's info button and the zip code prompt during setup. */
+/** Shared copy explaining the time-of-day cutoffs - shown from Quick Log's info button and the ZIP code prompt during setup. */
 export const TIME_OF_DAY_EXPLANATION =
-  "Morning, afternoon, evening, and night are defined based on your home zip code's actual sunrise, solar noon, and sunset for that date, so the cutoffs shift correctly with the seasons. If no zip code is specified, default cutoffs of 12pm/5pm/9pm/5am are used instead.";
+  "Morning, afternoon, evening, and night are defined based on your home ZIP code's actual sunrise, solar noon, and sunset for that date, so the cutoffs shift correctly with the seasons. If no ZIP code is specified, default cutoffs of 12pm/5pm/9pm/5am are used instead.";
 
 /**
  * Categorizes a timestamp into morning/afternoon/evening/night. When a home

@@ -76,7 +76,33 @@ export function buildSpeciesTimelines(
     .sort((a, b) => b.days.length - a.days.length);
 }
 
-export type AxisTick = { dayIndex: number; label: string };
+/** A tick's label, plus a 1-letter fallback (weekday/month initial) for narrow screens - `month`-range ticks are already numeric (e.g. "7/10") so they have no shorter form. */
+export type AxisTick = { dayIndex: number; label: string; shortLabel?: string };
+
+const WEEKDAY_INITIAL: Record<string, string> = {
+  Sun: 'S',
+  Mon: 'M',
+  Tue: 'T',
+  Wed: 'W',
+  Thu: 'T',
+  Fri: 'F',
+  Sat: 'S',
+};
+
+const MONTH_INITIAL: Record<string, string> = {
+  Jan: 'J',
+  Feb: 'F',
+  Mar: 'M',
+  Apr: 'A',
+  May: 'M',
+  Jun: 'J',
+  Jul: 'J',
+  Aug: 'A',
+  Sep: 'S',
+  Oct: 'O',
+  Nov: 'N',
+  Dec: 'D',
+};
 
 export function buildAxisTicks(range: GanttRange, since: Date, totalDays: number): AxisTick[] {
   const msPerDay = 24 * 60 * 60 * 1000;
@@ -85,14 +111,38 @@ export function buildAxisTicks(range: GanttRange, since: Date, totalDays: number
 
   for (let dayIndex = 0; dayIndex < totalDays; dayIndex += step) {
     const date = new Date(since.getTime() + dayIndex * msPerDay);
-    const label =
-      range === 'week'
-        ? date.toLocaleDateString('en-US', { weekday: 'short' })
-        : range === 'month'
-          ? `${date.getMonth() + 1}/${date.getDate()}`
-          : date.toLocaleDateString('en-US', { month: 'short' });
-    ticks.push({ dayIndex, label });
+    if (range === 'week') {
+      const label = date.toLocaleDateString('en-US', { weekday: 'short' });
+      ticks.push({ dayIndex, label, shortLabel: WEEKDAY_INITIAL[label] });
+    } else if (range === 'month') {
+      ticks.push({ dayIndex, label: `${date.getMonth() + 1}/${date.getDate()}` });
+    } else {
+      const label = date.toLocaleDateString('en-US', { month: 'short' });
+      ticks.push({ dayIndex, label, shortLabel: MONTH_INITIAL[label] });
+    }
   }
 
   return ticks;
+}
+
+// Below this many px per tick, labels switch to their 1-letter form (where
+// one exists) rather than overlapping each other.
+const COMPACT_AXIS_LABEL_THRESHOLD_PX = 28;
+
+/** Picks a tick's full or 1-letter label depending on how much horizontal room each tick actually has. */
+export function axisTickLabel(tick: AxisTick, trackWidthPx: number, tickCount: number): string {
+  if (tick.shortLabel && tickCount > 0 && trackWidthPx / tickCount < COMPACT_AXIS_LABEL_THRESHOLD_PX) {
+    return tick.shortLabel;
+  }
+  return tick.label;
+}
+
+// Rough allowance for the screen's own side padding plus the gap between the
+// row label and the axis track - doesn't need to be exact, just enough to
+// tell a cramped phone width from a roomy one.
+const ESTIMATED_CHROME_PX = 64;
+
+/** Estimates how much horizontal room the axis track has, from the window width alone - more reliable than a layout measurement, which can arrive late or not at all depending on the platform. */
+export function estimateAxisTrackWidth(windowWidth: number, labelWidth: number): number {
+  return Math.max(0, windowWidth - labelWidth - ESTIMATED_CHROME_PX);
 }

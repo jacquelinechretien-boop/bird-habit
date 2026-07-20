@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const CSV_PATH = 'C:\\Users\\jacqu\\Documents\\What birds have I seen today - 2026 (3).csv';
+const CSV_PATH = 'C:\\Users\\jacqu\\Documents\\What birds have I seen today - 2026.csv';
 const YEAR = 2026;
 const TAXONOMY_PATH = path.join(__dirname, '..', 'assets', 'data', 'ebird-taxonomy.json');
 const OUTPUT_PATH = path.join(__dirname, '..', 'scratch', 'seed-2026.json');

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChipRow, type ChipOption } from '@/components/chip-row';
 import { GanttChart } from '@/components/gantt-chart';
+import { HeaderBirdIcon } from '@/components/header-bird-icon';
 import { PercentBarList } from '@/components/percent-bar-list';
 import { PickedItemsList } from '@/components/picked-items-list';
 import { ScreenStub } from '@/components/screen-stub';
@@ -182,7 +183,10 @@ export default function DashboardScreen() {
   );
 
   return (
-    <ScreenStub title="Dashboard" description="Your backyard birding stats.">
+    <ScreenStub
+      title="Dashboard"
+      description="Your backyard birding stats."
+      headerAccessory={<HeaderBirdIcon />}>
       <Section title="Birds I've seen today">
         {loaded && todaySpecies.length === 0 ? (
           <ThemedText themeColor="textSecondary">No sightings logged yet today.</ThemedText>

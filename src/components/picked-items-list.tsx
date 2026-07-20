@@ -10,9 +10,13 @@ type PickedItemsListProps = {
   items: PickedItem[];
   onRemove: (id: string) => void;
   emptyLabel: string;
+  /** Text for the per-row action, e.g. "Add back" when listing hidden items instead of removing active ones. Ignored if `actionIcon` is set. */
+  actionLabel?: string;
+  /** Renders the action as a small round glyph button (e.g. "×" or "+") instead of text. */
+  actionIcon?: string;
 };
 
-export function PickedItemsList({ items, onRemove, emptyLabel }: PickedItemsListProps) {
+export function PickedItemsList({ items, onRemove, emptyLabel, actionLabel = 'Remove', actionIcon }: PickedItemsListProps) {
   if (items.length === 0) {
     return (
       <ThemedText type="small" themeColor="textSecondary">
@@ -27,7 +31,13 @@ export function PickedItemsList({ items, onRemove, emptyLabel }: PickedItemsList
         <ThemedView key={item.id} type="backgroundElement" style={styles.row}>
           <ThemedText style={styles.label}>{item.label}</ThemedText>
           <Pressable onPress={() => onRemove(item.id)} hitSlop={8}>
-            <ThemedText themeColor="textSecondary">Remove</ThemedText>
+            {actionIcon ? (
+              <ThemedView type="backgroundSelected" style={styles.iconButton}>
+                <ThemedText style={styles.iconGlyph}>{actionIcon}</ThemedText>
+              </ThemedView>
+            ) : (
+              <ThemedText themeColor="textSecondary">{actionLabel}</ThemedText>
+            )}
           </Pressable>
         </ThemedView>
       ))}
@@ -49,5 +59,17 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
+  },
+  iconButton: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconGlyph: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 17,
   },
 });

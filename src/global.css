@@ -7,3 +7,15 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* Web-only (this stylesheet doesn't load on native): phones show thin,
+   overlay scroll indicators with no persistent track, unlike desktop
+   browsers' native scrollbar chrome - hidden here so the web preview matches
+   what this actually looks like on a phone. Scrolling itself is unaffected. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}

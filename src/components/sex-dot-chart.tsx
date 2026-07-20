@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import type { AxisTick } from '@/lib/gantt-data';
+import { axisTickLabel, estimateAxisTrackWidth, type AxisTick } from '@/lib/gantt-data';
 import type { SexTimeline } from '@/lib/species-detail-stats';
 
 type SexDotChartProps = {
@@ -21,6 +21,9 @@ const SEX_COLOR: Record<SexTimeline['sex'], string> = {
 
 /** Dot-per-day timeline for a species' male vs. female sightings, so stretches of one sex or the other read at a glance. */
 export function SexDotChart({ timelines, totalDays, axisTicks }: SexDotChartProps) {
+  const { width: windowWidth } = useWindowDimensions();
+  const trackWidth = estimateAxisTrackWidth(windowWidth, LABEL_WIDTH);
+
   if (timelines.every((timeline) => timeline.total === 0)) {
     return <ThemedText themeColor="textSecondary">No sex data in this range.</ThemedText>;
   }
@@ -36,7 +39,7 @@ export function SexDotChart({ timelines, totalDays, axisTicks }: SexDotChartProp
               type="small"
               themeColor="textSecondary"
               style={[styles.axisLabel, { left: `${(tick.dayIndex / totalDays) * 100}%` }]}>
-              {tick.label}
+              {axisTickLabel(tick, trackWidth, axisTicks.length)}
             </ThemedText>
           ))}
         </View>

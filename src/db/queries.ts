@@ -81,6 +81,24 @@ export async function setLocationActive(db: SQLiteDatabase, id: string, active: 
   await db.runAsync('UPDATE locations SET active = ? WHERE id = ?', active ? 1 : 0, id);
 }
 
+/**
+ * Looks up a location by name (case-insensitive), reactivating it if it was
+ * previously hidden, rather than creating a duplicate row - lets "add a
+ * location" work the same whether it's brand new or was just hidden.
+ */
+export async function findOrCreateLocation(db: SQLiteDatabase, name: string): Promise<Location> {
+  const trimmed = name.trim();
+  const existing = await db.getFirstAsync<Row.Location>(
+    'SELECT * FROM locations WHERE name = ? COLLATE NOCASE',
+    trimmed
+  );
+  if (existing) {
+    if (existing.active !== 1) await setLocationActive(db, existing.id, true);
+    return { id: existing.id, name: existing.name, active: true };
+  }
+  return addLocation(db, trimmed);
+}
+
 function rowToSpecies(row: Row.Species): Species {
   return {
     id: row.id,
@@ -95,6 +113,12 @@ export async function listSpecies(db: SQLiteDatabase): Promise<Species[]> {
   const rows = await db.getAllAsync<Row.Species>(
     'SELECT * FROM species WHERE active = 1 ORDER BY rowid'
   );
+  return rows.map(rowToSpecies);
+}
+
+/** Every species regardless of active state, for the Settings management list. */
+export async function listAllSpecies(db: SQLiteDatabase): Promise<Species[]> {
+  const rows = await db.getAllAsync<Row.Species>('SELECT * FROM species ORDER BY rowid');
   return rows.map(rowToSpecies);
 }
 
@@ -121,11 +145,16 @@ export async function deleteSpecies(db: SQLiteDatabase, id: string) {
   await db.runAsync('DELETE FROM species WHERE id = ?', id);
 }
 
+export async function setSpeciesActive(db: SQLiteDatabase, id: string, active: boolean) {
+  await db.runAsync('UPDATE species SET active = ? WHERE id = ?', active ? 1 : 0, id);
+}
+
 /**
  * Looks up the species row for this exact (code, sex) combination, creating it
- * if it doesn't exist yet. Lets Quick Log pick sex per-sighting without
- * requiring every variant to be pre-declared - each unique combination still
- * ends up as its own row.
+ * if it doesn't exist yet - or reactivating it if it was previously hidden,
+ * rather than creating a duplicate row. Lets Quick Log pick sex per-sighting
+ * without requiring every variant to be pre-declared - each unique
+ * combination still ends up as its own row.
  */
 export async function findOrCreateSpecies(
   db: SQLiteDatabase,
@@ -134,11 +163,14 @@ export async function findOrCreateSpecies(
   sex: SpeciesSex | null
 ): Promise<Species> {
   const rows = await db.getAllAsync<Row.Species>(
-    'SELECT * FROM species WHERE ebird_species_code = ? AND active = 1',
+    'SELECT * FROM species WHERE ebird_species_code = ?',
     ebirdSpeciesCode
   );
   const existing = rows.find((row) => row.sex === sex);
-  if (existing) return rowToSpecies(existing);
+  if (existing) {
+    if (existing.active !== 1) await setSpeciesActive(db, existing.id, true);
+    return { ...rowToSpecies(existing), active: true };
+  }
   return addSpecies(db, ebirdSpeciesCode, commonName, sex);
 }
 

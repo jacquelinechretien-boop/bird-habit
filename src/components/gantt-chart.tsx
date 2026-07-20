@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import type { AxisTick, SpeciesTimeline } from '@/lib/gantt-data';
+import { axisTickLabel, estimateAxisTrackWidth, type AxisTick, type SpeciesTimeline } from '@/lib/gantt-data';
 
 type GanttChartProps = {
   timelines: SpeciesTimeline[];
@@ -19,6 +19,8 @@ const AUDIO_ONLY_COLOR = '#e0b400';
 
 export function GanttChart({ timelines, totalDays, axisTicks }: GanttChartProps) {
   const router = useRouter();
+  const { width: windowWidth } = useWindowDimensions();
+  const trackWidth = estimateAxisTrackWidth(windowWidth, LABEL_WIDTH);
 
   if (timelines.length === 0) {
     return (
@@ -48,7 +50,7 @@ export function GanttChart({ timelines, totalDays, axisTicks }: GanttChartProps)
               type="small"
               themeColor="textSecondary"
               style={[styles.axisLabel, { left: `${(tick.dayIndex / totalDays) * 100}%` }]}>
-              {tick.label}
+              {axisTickLabel(tick, trackWidth, axisTicks.length)}
             </ThemedText>
           ))}
         </View>

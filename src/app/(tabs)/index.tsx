@@ -1,10 +1,10 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import birdIcon from '@/assets/images/bird-habit-icon.png';
 import { ChipRow, type ChipOption } from '@/components/chip-row';
 import { CountStepper } from '@/components/count-stepper';
+import { HeaderBirdIcon } from '@/components/header-bird-icon';
 import { InfoTooltip } from '@/components/info-tooltip';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenStub } from '@/components/screen-stub';
@@ -14,9 +14,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import {
-  addLocation,
   addObservation,
-  addSpecies,
+  findOrCreateLocation,
   findOrCreateSpecies,
   getSettings,
   listLocations,
@@ -156,8 +155,9 @@ export default function QuickLogScreen() {
   };
 
   const handleAddSpeciesFromTaxonomy = async (item: SearchSelectItem) => {
-    const created = await addSpecies(db, item.id, item.label);
-    setAllSpecies((current) => [...current, created]);
+    // Reactivates rather than duplicates if this species was previously hidden in Settings.
+    const created = await findOrCreateSpecies(db, item.id, item.label, null);
+    setAllSpecies((current) => (current.some((entry) => entry.id === created.id) ? current : [...current, created]));
     pickBaseSpecies({ code: item.id, commonName: item.label });
   };
 
@@ -168,8 +168,11 @@ export default function QuickLogScreen() {
   };
 
   const handleAddNewLocation = async () => {
-    const created = await addLocation(db, trimmedLocationQuery);
-    setAllLocations((current) => [...current, created]);
+    // Reactivates rather than duplicates if this location was previously hidden in Settings.
+    const created = await findOrCreateLocation(db, trimmedLocationQuery);
+    setAllLocations((current) =>
+      current.some((entry) => entry.id === created.id) ? current : [...current, created]
+    );
     setSelectedLocation(created);
     setLocationQuery('');
   };
@@ -256,7 +259,7 @@ export default function QuickLogScreen() {
     <ScreenStub
       title="Quick Log"
       description="Log a sighting in a few taps."
-      headerAccessory={<Image source={birdIcon} style={styles.headerBird} resizeMode="contain" />}>
+      headerAccessory={<HeaderBirdIcon />}>
       <View style={styles.field}>
         <ThemedText type="smallBold">Species</ThemedText>
         {selectedBaseSpecies ? (
@@ -404,11 +407,6 @@ function SelectedRow({ label, onChange }: { label: string; onChange: () => void 
 const styles = StyleSheet.create({
   field: {
     gap: Spacing.two,
-  },
-  // Capped to the height of the title+description block next to it, per design.
-  headerBird: {
-    width: 64,
-    height: 60,
   },
   labelRow: {
     flexDirection: 'row',

@@ -36,21 +36,21 @@ export default function HomeLocationOnboardingScreen() {
   return (
     <ScreenStub
       title="One last thing"
-      description="Add your home zip code so that morning/afternoon/evening/night can be based on actual sunrise and sunset near you, rather than fixed clock times.">
+      description="Add your home ZIP code so that morning/afternoon/evening/night can be based on actual sunrise and sunset near you, rather than fixed clock times.">
       <View style={styles.labelRow}>
-        <ThemedText type="smallBold">Home zip code</ThemedText>
+        <ThemedText type="smallBold">Home ZIP code</ThemedText>
         <InfoTooltip text={TIME_OF_DAY_EXPLANATION} accessibilityLabel="How time of day is calculated" />
       </View>
       <TextField
         value={zipInput}
         onChangeText={handleZipChange}
-        placeholder="Home zip code"
+        placeholder="Home ZIP code"
         keyboardType="number-pad"
         maxLength={5}
       />
       {!zipRecognized && (
         <ThemedText type="small" style={styles.errorText}>
-          Zip code not recognized - falling back to fixed time cutoffs.
+          ZIP code not recognized - falling back to fixed time cutoffs.
         </ThemedText>
       )}
 

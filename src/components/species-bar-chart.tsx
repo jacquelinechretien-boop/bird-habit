@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   },
   chartArea: {
     flexDirection: 'row',
-    marginTop: Spacing.two,
+    marginTop: Spacing.three,
   },
   yAxis: {
     width: Y_AXIS_WIDTH,
